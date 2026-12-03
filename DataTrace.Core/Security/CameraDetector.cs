@@ -27,6 +27,7 @@ namespace DataTrace.Core.Security
                     RuleId = "CAM-001",
                     Severity = "High",
                     Description = "Неавторизованный доступ к камере",
+                    Pid = evt.Pid,
                     ProcessName = processName,
                     Evidence = $"Camera access detected",
                     Timestamp = DateTime.UtcNow

@@ -20,6 +20,7 @@ namespace DataTrace.Core.Security
                     RuleId = "KEY-001",
                     Severity = "High",
                     Description = "Обнаружен низкоуровневый хук клавиатуры",
+                    Pid = evt.Pid,
                     ProcessName = $"PID_{evt.Pid}",
                     Evidence = "SetWindowsHookEx",
                     Timestamp = DateTime.UtcNow
@@ -39,6 +40,7 @@ namespace DataTrace.Core.Security
                             RuleId = "KEY-002",
                             Severity = "Critical",
                             Description = "Аномально частый опрос клавиатуры (Keylogger)",
+                            Pid = evt.Pid,
                             ProcessName = $"PID_{evt.Pid}",
                             Evidence = $"CallCount: {count}",
                             Timestamp = DateTime.UtcNow

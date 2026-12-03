@@ -71,6 +71,18 @@
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
+  <!-- Манифест (requireAdministrator) и UAC применяются ко ВСЕМ конфигурациям:
+       ETW-коллектору всегда нужны права администратора.
+       GenerateManifest=false - иначе линкер добавляет свой snippet с level="asInvoker"
+       и mt.exe падает с c1010001 при слиянии с app.manifest. -->
+  <ItemDefinitionGroup>
+    <Link>
+      <GenerateManifest>false</GenerateManifest>
+      <EnableUAC>true</EnableUAC>
+      <UACExecutionLevel>RequireAdministrator</UACExecutionLevel>
+      <UACUIAccess>false</UACUIAccess>
+    </Link>
+  </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
@@ -101,19 +113,24 @@
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_DEBUG;_CONSOLE;PROTOBUF_USE_DLLS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp23</LanguageStandard>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <!-- vcpkg: явные пути, чтобы сборка не зависела от глобальной интеграции (vcpkg integrate install) -->
+      <AdditionalIncludeDirectories>C:\vcpkg\installed\x64-windows\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalLibraryDirectories>C:\vcpkg\installed\x64-windows\lib</AdditionalLibraryDirectories>
-      <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies);libprotobufd.lib</AdditionalDependencies>
+      <!-- debug\lib обязателен: там лежит libprotobufd.lib (Debug-вариант protobuf), в lib - только release -->
+      <AdditionalLibraryDirectories>C:\vcpkg\installed\x64-windows\debug\lib;C:\vcpkg\installed\x64-windows\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <!-- libprotobufd.lib - протобуф (DLL), abseil_dll.lib + utf8_validity.lib -
+           его транзитивные зависимости (см. share\protobuf\protobuf-targets.cmake) -->
+      <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies);libprotobufd.lib;abseil_dll.lib;utf8_validity.lib</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
-      <Command>xcopy /y /d "C:\vcpkg\installed\x64-windows\bin\libprotobuf.dll" "$(TargetDir)"</Command>
+      <Command>xcopy /y /d "C:\vcpkg\installed\x64-windows\bin\libprotobuf.dll" "$(TargetDir)"&#x0D;&#x0A;xcopy /y /d "C:\vcpkg\installed\x64-windows\debug\bin\libprotobufd.dll" "$(TargetDir)"&#x0D;&#x0A;xcopy /y /d "C:\vcpkg\installed\x64-windows\debug\bin\abseil_dll.dll" "$(TargetDir)"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -122,14 +139,28 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>NDEBUG;_CONSOLE;PROTOBUF_USE_DLLS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp23</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <!-- vcpkg: явные пути (release-вариант), без глобальной интеграции -->
+      <AdditionalIncludeDirectories>C:\vcpkg\installed\x64-windows\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalLibraryDirectories>C:\vcpkg\installed\x64-windows\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <!-- libprotobuf.lib - протобуф (release DLL), abseil_dll.lib + utf8_validity.lib - его зависимости -->
+      <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies);libprotobuf.lib;abseil_dll.lib;utf8_validity.lib</AdditionalDependencies>
     </Link>
+    <PostBuildEvent>
+      <Command>xcopy /y /d "C:\vcpkg\installed\x64-windows\bin\libprotobuf.dll" "$(TargetDir)"&#x0D;&#x0A;xcopy /y /d "C:\vcpkg\installed\x64-windows\bin\abseil_dll.dll" "$(TargetDir)"</Command>
+    </PostBuildEvent>
   </ItemDefinitionGroup>
+  <ItemGroup>
+    <!-- Манифест с requireAdministrator: UAC-запрос при старте коллектора -->
+    <Manifest Include="app.manifest" />
+  </ItemGroup>
   <ItemGroup>
     <ClCompile Include="AudioCollector.cpp" />
     <ClCompile Include="CameraCollector.cpp" />

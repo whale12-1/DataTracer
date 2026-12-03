@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
+  <!--
+    DataTrace.Native (ETW-коллектор) требует прав администратора:
+    только elevated-процесс может создавать сессию ETW и включать провайдеры
+    Microsoft-Windows-Kernel-Process / Kernel-Network / Win32k.
+    Без этого манифеста krabs бросает "Need to be an admin", и процесс
+    зависает в ожидании ввода (std::cin.get()) вместо запроса UAC.
+  -->
+  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
+    <security>
+      <requestedPrivileges>
+        <requestedExecutionLevel level="requireAdministrator" uiAccess="false" />
+      </requestedPrivileges>
+    </security>
+  </trustInfo>
+</assembly>

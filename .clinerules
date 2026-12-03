@@ -1,0 +1,6 @@
+# Правила сборки и тестирования DataTrace
+
+1. **Сборка**: Использовать MCP-сервер `msbuild` (`DataTrace.sln`, `Configuration=Debug`, `Platform=x64`, `restore=true`).
+2. **Фоновый запуск процессов**: У `windows-control` активен Job Object с `kill_on_close: true`, поэтому не использовать обычный `Start-Process` для долгоживущих сервисов. Запускать фоновые процессы через `Win32_Process.Create` (WMI) или готовые скрипты из папки `logs\`.
+3. **Права администратора**: `DataTrace.Native.exe` требует прав администратора для ETW-сессий.
+4. **Остановка**: Завершать `DataTrace.Native.exe` строго через `GenerateConsoleCtrlEvent` (Ctrl+C) или скрипт `logs\stop-datatrace.ps1` (не использовать `taskkill /F`), чтобы предотвратить утечку ETW-сессий Windows.

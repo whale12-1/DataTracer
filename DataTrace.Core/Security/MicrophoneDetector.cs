@@ -25,6 +25,7 @@ namespace DataTrace.Core.Security
                     RuleId = "MIC-001",
                     Severity = "High",
                     Description = "Неавторизованный доступ к микрофону",
+                    Pid = evt.Pid,
                     ProcessName = processName,
                     Evidence = $"Microphone access detected",
                     Timestamp = DateTime.UtcNow

@@ -47,12 +47,9 @@ namespace DataTrace.Service
             });
 
             // 3. АЛЕРТЫ (Инциденты)
-            app.MapGet("/api/alerts", () =>
-            {
-                using var connection = new SqliteConnection("Data Source=DataTrace.db");
-                var alerts = connection.Query<SecurityAlert>("SELECT * FROM Alerts ORDER BY TimestampUtc DESC LIMIT 100").ToList();
-                return Results.Ok(alerts);
-            });
+            // Маппинг вынесен в DatabaseManager.GetAlerts:
+            // TimestampUtc (мс от Unix epoch) -> SecurityAlert.Timestamp, Pid читается из БД
+            app.MapGet("/api/alerts", () => Results.Ok(db.GetAlerts(100)));
             // --------------------
 
             Console.WriteLine("[Service] Запуск Web API на http://localhost:5000");
